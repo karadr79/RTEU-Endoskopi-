@@ -109,4 +109,4 @@ Dosyaları değiştirdikten sonra `sw.js` içindeki `VERSION` değerini artırı
 Varsayılan logo uygulamaya özgü bir işarettir. Resmî kurum logosunu **Ayarlar › Kurum bilgileri ve logo** bölümünden yükleyebilirsiniz; yüklenen logo uygulama başlığında ve tüm PDF'lerde kullanılır. Hastane logosu için ikinci bir logo alanı da vardır.
 
 
-> Klasörsüz paket: CSS ve JavaScript `index.html` içine gömülüdür. Üçüncü taraf bileşenler: jsPDF ve jsPDF-AutoTable (MIT), Open Sans (SIL OFL 1.1).
+> Klasörsüz paket: CSS ve JavaScript `index.html` içine gömülüdür. Üçüncü taraf bileşenler: jsPDF ve jsPDF-AutoTable (MIT), Open Sans (SIL OFL 1.1), Lucide simgeleri (ISC), Healthicons (CC0).

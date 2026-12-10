@@ -405,6 +405,20 @@ input[type=date]::-webkit-calendar-picker-indicator, input[type=time]::-webkit-c
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } }
 @media print { .topbar, .nav, .toc, .form-foot, .btn { display: none !important; } main { padding: 0; } .card { box-shadow: none; } }
 
+/* v1.2: süre, odak, görüntü bırakma, güncelleme çubuğu */
+.ic.fill { stroke: none; }
+.timer { display: inline-flex; align-items: center; gap: 4px; font-size: .78rem; color: var(--muted); background: var(--soft); padding: 3px 9px; border-radius: 99px; }
+.flash { animation: fl 1.6s ease-out; border-radius: 10px; }
+@keyframes fl { 0%, 40% { box-shadow: 0 0 0 4px color-mix(in srgb, var(--warn) 45%, transparent); } 100% { box-shadow: 0 0 0 0 transparent; } }
+.station.st-target, .fld.st-target { outline: 2px solid var(--accent2); outline-offset: 2px; }
+.station.drop, .fld.drop { background: var(--accent-soft); border-color: var(--accent); border-style: solid; }
+.update-bar { position: fixed; left: 50%; transform: translateX(-50%); bottom: 22px; z-index: 210; display: flex; align-items: center; gap: 12px; background: #0b2a4a; color: #fff; padding: 10px 12px 10px 18px; border-radius: 14px; box-shadow: 0 12px 30px #0005; font-weight: 560; font-size: .9rem; }
+@media (max-width: 1000px) { .update-bar { bottom: 84px; width: calc(100% - 24px); justify-content: space-between; } }
+#bMiss { margin-bottom: 8px; }
+.stations .station .st-head::after { content: ""; }
+.photo-hint { display: flex; align-items: center; gap: 6px; margin-top: 8px; } .photo-hint .ic { color: var(--accent); }
+.nc-ic .ic.fill { width: 28px; height: 28px; } .ph-ic .ic.fill { width: 32px; height: 32px; } .tbadge .ic.fill { width: 15px; height: 15px; } .chip.big .ic.fill { width: 20px; height: 20px; }
+
 </style>
   <script>
     /* Tema: ilk boyamadan önce uygula (açık / koyu / otomatik) */
@@ -444,7 +458,7 @@ input[type=date]::-webkit-calendar-picker-indicator, input[type=time]::-webkit-c
   </div>
   <div id="toasts" aria-live="polite"></div>
   <noscript>Bu uygulama JavaScript gerektirir.</noscript>
-  <script>window.APP_VERSION = '1.1.0';</script>
+  <script>window.APP_VERSION = '1.2.0';</script>
   <script>
 /** @license
  *
@@ -844,6 +858,12 @@ window.DEFAULT_LOGO_PNG='data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAeAAAAHgC
 
 </script>
   <script>
+/* Simgeler: Lucide (ISC lisansı, lucide.dev) ve Healthicons (CC0, healthicons.org).
+   s:1 = çizgi (stroke) simgesi, s:0 = dolgu simgesi. */
+window.ICONS={"home": {"s": 1, "b": "<path d=\"M15 21v-8a1 1 0 0 0-1-1h-4a1 1 0 0 0-1 1v8\" /> <path d=\"M3 10a2 2 0 0 1 .709-1.528l7-6a2 2 0 0 1 2.582 0l7 6A2 2 0 0 1 21 10v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z\" />"}, "users": {"s": 1, "b": "<path d=\"M18 21a8 8 0 0 0-16 0\" /> <circle cx=\"10\" cy=\"8\" r=\"5\" /> <path d=\"M22 20c0-3.37-2-6.5-4-8a5 5 0 0 0-.45-8.3\" />"}, "user": {"s": 1, "b": "<circle cx=\"12\" cy=\"8\" r=\"5\" /> <path d=\"M20 21a8 8 0 0 0-16 0\" />"}, "list": {"s": 1, "b": "<path d=\"M3 5h.01\" /> <path d=\"M3 12h.01\" /> <path d=\"M3 19h.01\" /> <path d=\"M8 5h13\" /> <path d=\"M8 12h13\" /> <path d=\"M8 19h13\" />"}, "star": {"s": 1, "b": "<circle cx=\"12\" cy=\"12\" r=\"10\" /> <circle cx=\"12\" cy=\"12\" r=\"6\" /> <circle cx=\"12\" cy=\"12\" r=\"2\" />"}, "flask": {"s": 1, "b": "<path d=\"M14 2v6a2 2 0 0 0 .245.96l5.51 10.08A2 2 0 0 1 18 22H6a2 2 0 0 1-1.755-2.96l5.51-10.08A2 2 0 0 0 10 8V2\" /> <path d=\"M6.453 15h11.094\" /> <path d=\"M8.5 2h7\" />"}, "gear": {"s": 1, "b": "<path d=\"M9.671 4.136a2.34 2.34 0 0 1 4.659 0 2.34 2.34 0 0 0 3.319 1.915 2.34 2.34 0 0 1 2.33 4.033 2.34 2.34 0 0 0 0 3.831 2.34 2.34 0 0 1-2.33 4.033 2.34 2.34 0 0 0-3.319 1.915 2.34 2.34 0 0 1-4.659 0 2.34 2.34 0 0 0-3.32-1.915 2.34 2.34 0 0 1-2.33-4.033 2.34 2.34 0 0 0 0-3.831A2.34 2.34 0 0 1 6.35 6.051a2.34 2.34 0 0 0 3.319-1.915\" /> <circle cx=\"12\" cy=\"12\" r=\"3\" />"}, "plus": {"s": 1, "b": "<path d=\"M5 12h14\" /> <path d=\"M12 5v14\" />"}, "trash": {"s": 1, "b": "<path d=\"M10 11v6\" /> <path d=\"M14 11v6\" /> <path d=\"M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6\" /> <path d=\"M3 6h18\" /> <path d=\"M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2\" />"}, "check": {"s": 1, "b": "<path d=\"M20 6 9 17l-5-5\" />"}, "camera": {"s": 1, "b": "<path d=\"M13.997 4a2 2 0 0 1 1.76 1.05l.486.9A2 2 0 0 0 18.003 7H20a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V9a2 2 0 0 1 2-2h1.997a2 2 0 0 0 1.759-1.048l.489-.904A2 2 0 0 1 10.004 4z\" /> <circle cx=\"12\" cy=\"13\" r=\"3\" />"}, "pdf": {"s": 1, "b": "<path d=\"M6 22a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h8a2.4 2.4 0 0 1 1.704.706l3.588 3.588A2.4 2.4 0 0 1 20 8v12a2 2 0 0 1-2 2z\" /> <path d=\"M14 2v5a1 1 0 0 0 1 1h5\" /> <path d=\"M12 18v-6\" /> <path d=\"m9 15 3 3 3-3\" />"}, "search": {"s": 1, "b": "<path d=\"M6 18h8\" /> <path d=\"M3 22h18\" /> <path d=\"M14 22a7 7 0 1 0 0-14h-1\" /> <path d=\"M9 14h2\" /> <path d=\"M9 12a2 2 0 0 1-2-2V6h6v4a2 2 0 0 1-2 2Z\" /> <path d=\"M12 6V3a1 1 0 0 0-1-1H9a1 1 0 0 0-1 1v3\" />"}, "find": {"s": 1, "b": "<path d=\"m21 21-4.34-4.34\" /> <circle cx=\"11\" cy=\"11\" r=\"8\" />"}, "tools": {"s": 1, "b": "<rect width=\"8\" height=\"4\" x=\"8\" y=\"2\" rx=\"1\" ry=\"1\" /> <path d=\"M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2\" /> <path d=\"M12 11h4\" /> <path d=\"M12 16h4\" /> <path d=\"M8 11h.01\" /> <path d=\"M8 16h.01\" />"}, "heart": {"s": 1, "b": "<path d=\"M2 9.5a5.5 5.5 0 0 1 9.591-3.676.56.56 0 0 0 .818 0A5.49 5.49 0 0 1 22 9.5c0 2.29-1.5 4-3 5.5l-5.492 5.313a2 2 0 0 1-3 .019L5 15c-1.5-1.5-3-3.2-3-5.5\" /> <path d=\"M3.22 13H9.5l.5-1 2 4.5 2-7 1.5 3.5h5.27\" />"}, "map": {"s": 1, "b": "<path d=\"M3 7V5a2 2 0 0 1 2-2h2\" /> <path d=\"M17 3h2a2 2 0 0 1 2 2v2\" /> <path d=\"M21 17v2a2 2 0 0 1-2 2h-2\" /> <path d=\"M7 21H5a2 2 0 0 1-2-2v-2\" /> <circle cx=\"12\" cy=\"12\" r=\"3\" /> <path d=\"m16 16-1.9-1.9\" />"}, "clock": {"s": 1, "b": "<circle cx=\"12\" cy=\"12\" r=\"10\" /> <path d=\"M12 6v6l4 2\" />"}, "chart": {"s": 1, "b": "<path d=\"M3 3v16a2 2 0 0 0 2 2h16\" /> <path d=\"m19 9-5 5-4-4-3 3\" />"}, "wave": {"s": 1, "b": "<path d=\"M2 12q2.5 2 5 0t5 0 5 0 5 0\" /> <path d=\"M2 19q2.5 2 5 0t5 0 5 0 5 0\" /> <path d=\"M2 5q2.5 2 5 0t5 0 5 0 5 0\" />"}, "doc": {"s": 1, "b": "<path d=\"M6 22a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h8a2.4 2.4 0 0 1 1.704.706l3.588 3.588A2.4 2.4 0 0 1 20 8v12a2 2 0 0 1-2 2z\" /> <path d=\"M14 2v5a1 1 0 0 0 1 1h5\" /> <path d=\"M10 9H8\" /> <path d=\"M16 13H8\" /> <path d=\"M16 17H8\" />"}, "lock": {"s": 1, "b": "<rect width=\"18\" height=\"11\" x=\"3\" y=\"11\" rx=\"2\" ry=\"2\" /> <path d=\"M7 11V7a5 5 0 0 1 10 0v4\" />"}, "download": {"s": 1, "b": "<path d=\"M12 15V3\" /> <path d=\"M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4\" /> <path d=\"m7 10 5 5 5-5\" />"}, "upload": {"s": 1, "b": "<path d=\"M12 3v12\" /> <path d=\"m17 8-5-5-5 5\" /> <path d=\"M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4\" />"}, "copy": {"s": 1, "b": "<rect width=\"14\" height=\"14\" x=\"8\" y=\"8\" rx=\"2\" ry=\"2\" /> <path d=\"M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2\" />"}, "edit": {"s": 1, "b": "<path d=\"M21.174 6.812a1 1 0 0 0-3.986-3.987L3.842 16.174a2 2 0 0 0-.5.83l-1.321 4.352a.5.5 0 0 0 .623.622l4.353-1.32a2 2 0 0 0 .83-.497z\" /> <path d=\"m15 5 4 4\" />"}, "spark": {"s": 1, "b": "<path d=\"M11.017 2.814a1 1 0 0 1 1.966 0l1.051 5.558a2 2 0 0 0 1.594 1.594l5.558 1.051a1 1 0 0 1 0 1.966l-5.558 1.051a2 2 0 0 0-1.594 1.594l-1.051 5.558a1 1 0 0 1-1.966 0l-1.051-5.558a2 2 0 0 0-1.594-1.594l-5.558-1.051a1 1 0 0 1 0-1.966l5.558-1.051a2 2 0 0 0 1.594-1.594z\" /> <path d=\"M20 2v4\" /> <path d=\"M22 4h-4\" /> <circle cx=\"4\" cy=\"20\" r=\"2\" />"}, "back": {"s": 1, "b": "<path d=\"m15 18-6-6 6-6\" />"}, "alert": {"s": 1, "b": "<path d=\"m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3\" /> <path d=\"M12 9v4\" /> <path d=\"M12 17h.01\" />"}, "logout": {"s": 1, "b": "<path d=\"m16 17 5-5-5-5\" /> <path d=\"M21 12H9\" /> <path d=\"M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4\" />"}, "eye": {"s": 1, "b": "<path d=\"M2.062 12.348a1 1 0 0 1 0-.696 10.75 10.75 0 0 1 19.876 0 1 1 0 0 1 0 .696 10.75 10.75 0 0 1-19.876 0\" /> <circle cx=\"12\" cy=\"12\" r=\"3\" />"}, "info": {"s": 1, "b": "<path d=\"M12 5v16\" /> <path d=\"M16 13h2\" /> <path d=\"M16 9h2\" /> <path d=\"M20.001 19A2 2 0 0 0 22 17V5a2 2 0 0 0-1.999-2L16 3.002A5 5 0 0 0 12 5a5 5 0 0 0-4-2H4a2 2 0 0 0-2 2v12a2 2 0 0 0 1.999 2H8a5 5 0 0 1 4 2 5 5 0 0 1 4-2z\" /> <path d=\"M6 13h2\" /> <path d=\"M6 9h2\" />"}, "sun": {"s": 1, "b": "<circle cx=\"12\" cy=\"12\" r=\"4\" /> <path d=\"M12 2v2\" /> <path d=\"M12 20v2\" /> <path d=\"m4.93 4.93 1.41 1.41\" /> <path d=\"m17.66 17.66 1.41 1.41\" /> <path d=\"M2 12h2\" /> <path d=\"M20 12h2\" /> <path d=\"m6.34 17.66-1.41 1.41\" /> <path d=\"m19.07 4.93-1.41 1.41\" />"}, "moon": {"s": 1, "b": "<path d=\"M20.985 12.486a9 9 0 1 1-9.473-9.472c.405-.022.617.46.402.803a6 6 0 0 0 8.268 8.268c.344-.215.825-.004.803.401\" />"}, "auto": {"s": 1, "b": "<path d=\"M12 2v2\" /> <path d=\"M14.837 16.385a6 6 0 1 1-7.223-7.222c.624-.147.97.66.715 1.248a4 4 0 0 0 5.26 5.259c.589-.255 1.396.09 1.248.715\" /> <path d=\"M16 12a4 4 0 0 0-4-4\" /> <path d=\"m19 5-1.256 1.256\" /> <path d=\"M20 12h2\" />"}, "calendar": {"s": 1, "b": "<path d=\"M8 2v3\" /> <path d=\"M16 2v3\" /> <rect x=\"3\" y=\"3\" width=\"18\" height=\"18\" rx=\"2\" /> <path d=\"M3 9h18\" />"}, "ph": {"s": 1, "b": "<path d=\"M3 3v16a2 2 0 0 0 2 2h16\" /> <path d=\"M7 16c.5-2 1.5-7 4-7 2 0 2 3 4 3 2.5 0 4.5-5 5-7\" />"}, "mot": {"s": 1, "b": "<path d=\"m12 14 4-4\" /> <path d=\"M3.34 19a10 10 0 1 1 17.32 0\" />"}, "checkc": {"s": 1, "b": "<rect width=\"8\" height=\"4\" x=\"8\" y=\"2\" rx=\"1\" ry=\"1\" /> <path d=\"M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2\" /> <path d=\"m9 14 2 2 4-4\" />"}, "steth": {"s": 1, "b": "<path d=\"M11 2v2\" /> <path d=\"M5 2v2\" /> <path d=\"M5 3H4a2 2 0 0 0-2 2v4a6 6 0 0 0 12 0V5a2 2 0 0 0-2-2h-1\" /> <path d=\"M8 15a6 6 0 0 0 12 0v-3\" /> <circle cx=\"20\" cy=\"10\" r=\"2\" />"}, "image": {"s": 1, "b": "<path d=\"M16 5h6\" /> <path d=\"M19 2v6\" /> <path d=\"M21 11.5V19a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h7.5\" /> <path d=\"m21 15-3.086-3.086a2 2 0 0 0-2.828 0L6 21\" /> <circle cx=\"9\" cy=\"9\" r=\"2\" />"}, "next": {"s": 1, "b": "<path d=\"M5 12h14\" /> <path d=\"m12 5 7 7-7 7\" />"}, "refresh": {"s": 1, "b": "<path d=\"M3 12a9 9 0 0 1 9-9 9.75 9.75 0 0 1 6.74 2.74L21 8\" /> <path d=\"M21 3v5h-5\" /> <path d=\"M21 12a9 9 0 0 1-9 9 9.75 9.75 0 0 1-6.74-2.74L3 16\" /> <path d=\"M8 16H3v5\" />"}, "shield": {"s": 1, "b": "<path d=\"M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z\" /> <path d=\"m9 12 2 2 4-4\" />"}, "timer": {"s": 1, "b": "<line x1=\"10\" x2=\"14\" y1=\"2\" y2=\"2\" /> <line x1=\"12\" x2=\"15\" y1=\"14\" y2=\"11\" /> <circle cx=\"12\" cy=\"14\" r=\"8\" />"}, "ugi": {"s": 0, "v": "0 0 24 24", "b": "<path fill-rule=\"evenodd\" clip-rule=\"evenodd\" d=\"M10 7.97641L11.1049 7.97639C11.5772 5.70592 13.5894 4 16 4C18.7615 4 21 6.23857 21 9V16C21 18.7614 18.7615 21 16 21C14.8506 21 13.7917 20.6121 12.9472 19.9601C12.2108 19.4005 11.6802 18.8428 11.2255 18.3648C10.4752 17.5761 9.9314 17.0046 9.01102 17L7 17C6.04587 17 5.49016 17.346 5.13157 17.858C4.73385 18.4258 4.5 19.3167 4.5 20.5C4.5 21.0523 4.05228 21.5 3.5 21.5C2.94771 21.5 2.5 21.0523 2.5 20.5C2.5 19.108 2.76615 17.7489 3.49343 16.7106C4.24841 15.6327 5.41861 15.0185 6.93108 15.0004C7.02625 14.9899 7.12219 14.986 7.18758 14.9835C7.30966 14.9789 7.45832 14.9762 7.61996 14.9747C7.94445 14.9718 8.34634 14.9738 8.74394 14.9776C8.90392 14.9791 9.06199 14.9809 9.21406 14.9828C10.5932 14.7582 11.4758 12.3791 11 10C10.8324 10.0006 10.6725 10.0001 10.5298 9.99876C10.3906 9.99748 10.2613 9.99508 10.1542 9.99088C10.1021 9.98884 10.0187 9.98548 9.9321 9.97608C8.95095 9.96661 8.11868 9.75052 7.46409 9.27143C6.78674 8.7757 6.42137 8.08774 6.22434 7.38216C6.03198 6.69328 5.98468 5.93383 5.97662 5.21058C5.97243 4.83471 5.98038 4.38766 5.98812 3.95236C5.99412 3.61499 6 3.28466 6 3C6 2.44771 6.44771 2 7 2C7.55228 2 8 2.44771 8 3C8 3.39217 7.99322 3.73249 7.98674 4.0577C7.97922 4.43574 7.9721 4.79339 7.9765 5.18829C7.98406 5.86687 8.03051 6.41402 8.15065 6.84425C8.26612 7.25776 8.432 7.50141 8.64528 7.6575C8.86626 7.81923 9.2607 7.9764 10 7.97641ZM12.7124 13.8979C12.6792 13.9935 12.644 14.0877 12.607 14.1803C12.3876 14.7288 12.033 15.3632 11.5231 15.8912C11.9544 16.2202 12.2931 16.5808 12.556 16.8606C12.5973 16.9046 12.6368 16.9466 12.6745 16.9862C13.1282 17.4632 13.5618 17.9152 14.1573 18.3678L14.1634 18.3724L14.1694 18.377C14.6761 18.7683 15.3082 19 16 19C17.6569 19 19 17.6569 19 16V13.1251C18.8096 13.0473 18.5817 12.9682 18.3377 12.9119C17.6592 12.7553 17.096 12.8182 16.7071 13.2071C15.596 14.3182 14.1592 14.2553 13.2127 14.0369C13.0365 13.9962 12.8688 13.9486 12.7124 13.8979ZM13.1089 11.9178C13.2749 11.981 13.4632 12.0421 13.6624 12.0881C14.3409 12.2446 14.904 12.1817 15.2929 11.7929C16.404 10.6818 17.8409 10.7447 18.7874 10.9631C18.8598 10.9798 18.9307 10.9977 19 11.0165V9C19 7.34314 17.6569 6 16 6C14.3432 6 13 7.34314 13 9C13 9.08825 13.0038 9.17516 13.0111 9.26062L13.1485 10.8715L13.1192 10.8805C13.1366 11.2299 13.1329 11.5769 13.1089 11.9178Z\" fill=\"currentColor\"/>"}, "colo": {"s": 0, "v": "0 0 48 48", "b": "<path d=\"M6 12.1944C6 8.77335 8.77335 6 12.1944 6C13.6163 6 14.9271 6.47988 15.9723 7.28507C17.0174 6.47988 18.3282 6 19.7501 6C21.3959 6 22.8916 6.64243 24.0001 7.68804C25.1085 6.64243 26.6042 6 28.2501 6C29.6719 6 30.9827 6.47987 32.0278 7.28502C33.0729 6.47987 34.3837 6 35.8055 6C39.2266 6 42 8.77335 42 12.1944C42 13.6129 41.5223 14.921 40.7206 15.9649C41.5261 17.1052 42 18.498 42 20C42 21.6057 41.4585 23.0861 40.5496 24.2668C41.454 25.3431 42 26.7332 42 28.2501C42 31.6712 39.2267 34.4445 35.8056 34.4445C34.3837 34.4445 33.073 33.9646 32.0278 33.1595C31.7715 33.357 31.4992 33.5349 31.2131 33.691C31.2052 33.7087 31.1965 33.7297 31.1871 33.7542C31.1244 33.9175 31.06 34.1596 31 34.4761V42H29V34.3846C29 34.3253 29.0053 34.2662 29.0158 34.2078C29.0897 33.7964 29.1865 33.3849 29.32 33.0372C29.387 32.8629 29.4739 32.6758 29.5906 32.5038C29.7032 32.3376 29.8827 32.1274 30.156 31.9877C30.5851 31.7683 30.9721 31.4768 31.3007 31.1288C31.4896 30.9287 31.7526 30.8153 32.0278 30.8153C32.303 30.8153 32.566 30.9287 32.7549 31.1288C33.521 31.9402 34.6036 32.4445 35.8056 32.4445C38.1221 32.4445 40 30.5666 40 28.2501C40 26.9746 39.432 25.833 38.5316 25.0621C38.3181 24.8793 38.1913 24.6151 38.1824 24.3341C38.1736 24.0531 38.2833 23.7814 38.4849 23.5855C39.4206 22.6758 40 21.4064 40 20C40 18.6918 39.4989 17.503 38.6765 16.6112C38.308 16.2117 38.3261 15.5909 38.7173 15.2136C39.5093 14.4495 40 13.3801 40 12.1944C40 9.95267 38.2413 8.12165 36.0284 8.00582V8.03547C35.0773 8.03547 34.0984 8.50674 33.4631 9.27834C32.8483 10.025 32.566 11.0356 32.9487 12.1838C33.1234 12.7078 32.8402 13.2741 32.3162 13.4487C31.7923 13.6234 31.226 13.3402 31.0513 12.8162C30.6133 11.5022 30.7216 10.2536 31.185 9.19783C30.4275 8.45575 29.3927 8 28.2501 8C26.8323 8 25.5785 8.70248 24.8177 9.78286C24.6304 10.0488 24.3254 10.2071 24.0001 10.2071C23.6747 10.2071 23.3697 10.0488 23.1824 9.78286C22.4216 8.70248 21.1678 8 19.7501 8C18.548 8 17.4654 8.50432 16.6994 9.31573C16.5105 9.51584 16.2474 9.62925 15.9722 9.62925C15.6971 9.62925 15.434 9.51584 15.2451 9.31573C14.4791 8.50432 13.3965 8 12.1944 8C9.87792 8 8 9.87792 8 12.1944C8 13.3965 8.50432 14.4791 9.31573 15.2451C9.51585 15.434 9.62926 15.6971 9.62926 15.9723C9.62926 16.2475 9.51585 16.5105 9.31574 16.6994C8.50433 17.4654 8.00001 18.548 8.00001 19.7501C8.00001 21.1678 8.70249 22.4216 9.78287 23.1824C10.0489 23.3697 10.2071 23.6747 10.2071 24.0001C10.2071 24.3254 10.0489 24.6304 9.78287 24.8177C8.70249 25.5785 8.00001 26.8323 8.00001 28.2501C8.00001 30.2334 9.3775 31.8974 11.2291 32.3331C11.6808 32.4394 12 32.8425 12 33.3065V35.3335C12 35.8245 12.398 36.2224 12.8889 36.2224C13.3798 36.2224 13.7778 35.8245 13.7778 35.3336V32.7576C13.7778 32.3995 13.9692 32.0688 14.2797 31.8904C15.5422 31.1653 16.3889 29.806 16.3889 28.2501C16.3889 26.8323 15.6864 25.5785 14.606 24.8177C14.5496 24.7779 14.498 24.7328 14.4517 24.6834C13.7663 24.2325 12.9467 23.9999 11.9999 23.9999C11.4476 23.9999 10.9999 23.5522 10.9999 22.9999C10.9999 22.4477 11.4477 21.9999 11.9999 21.9999C13.1309 21.9999 14.1881 22.2486 15.1211 22.7549C15.9043 21.9921 16.3889 20.9276 16.3889 19.7501C16.3889 18.548 15.8846 17.4654 15.0732 16.6994C14.8731 16.5105 14.7596 16.2474 14.7596 15.9722C14.7596 15.697 14.8731 15.434 15.0732 15.2451C15.1321 15.1894 15.1894 15.1321 15.2451 15.0732C15.434 14.873 15.697 14.7596 15.9722 14.7596C16.2474 14.7596 16.5105 14.873 16.6994 15.0732C17.4654 15.8846 18.548 16.3889 19.7501 16.3889C21.1678 16.3889 22.4216 15.6864 23.1824 14.606C23.3697 14.34 23.6747 14.1818 24.0001 14.1818C24.3254 14.1818 24.6304 14.34 24.8177 14.606C25.5785 15.6864 26.8323 16.3889 28.2501 16.3889C28.6583 16.3889 29.0512 16.3309 29.422 16.2233C29.808 16.1112 30.2237 16.2412 30.4771 16.5533C30.7305 16.8654 30.7723 17.2989 30.5834 17.6537C30.2113 18.3523 30 19.15 30 20C30 20.9044 30.2393 21.7506 30.6579 22.4812C31.797 23.1214 32.5429 23.7528 32.9825 24.4854C33.5016 25.3507 33.5007 26.2228 33.5 26.9235L33.5 26.9999C33.5 27.5522 33.0523 27.9999 32.5 27.9999C31.9477 27.9999 31.5 27.5522 31.5 26.9999C31.5 26.2131 31.4793 25.8674 31.2675 25.5144C31.0944 25.2259 30.736 24.8519 29.9177 24.3637C29.8417 24.3547 29.7659 24.3368 29.6918 24.3097C29.2435 24.1456 28.7584 24.0556 28.2501 24.0556C25.9335 24.0556 24.0556 25.9335 24.0556 28.2501C24.0556 29.8786 24.9835 31.2922 26.3441 31.9877C26.4499 32.0418 26.5448 32.1054 26.6294 32.1739C26.8638 32.3637 27 32.6493 27 32.951V42H25V33.5242C23.2347 32.4342 22.0556 30.4806 22.0556 28.2501C22.0556 24.829 24.829 22.0556 28.2501 22.0556L28.307 22.0559C28.1074 21.4054 28 20.7149 28 20C28 19.446 28.0645 18.9063 28.1866 18.3886C26.5658 18.3723 25.0943 17.733 24.0001 16.7008C22.8916 17.7465 21.3959 18.3889 19.7501 18.3889C19.2116 18.3889 18.689 18.3201 18.1908 18.1908C18.3201 18.689 18.3889 19.2116 18.3889 19.7501C18.3889 21.3959 17.7465 22.8916 16.7009 24.0001C17.7465 25.1085 18.3889 26.6042 18.3889 28.2501C18.3889 30.3371 17.3563 32.182 15.7778 33.3033V35.3336C15.7778 36.929 14.4844 38.2224 12.8889 38.2224C11.2934 38.2224 10 36.929 10 35.3335V34.0442C7.66233 33.1583 6.00001 30.8993 6.00001 28.2501C6.00001 26.6042 6.64245 25.1085 7.68805 24.0001C6.64245 22.8916 6.00001 21.3959 6.00001 19.7501C6.00001 18.3282 6.47989 17.0174 7.28508 15.9723C6.47989 14.9271 6 13.6163 6 12.1944Z\" fill=\"currentColor\"/>"}, "recto": {"s": 0, "v": "0 0 24 24", "b": "<path d=\"M15.176 2.06152C15.7283 2.06153 16.176 2.50925 16.176 3.06153L16.176 5.29396C16.1761 5.86156 16.0676 6.42452 15.8562 6.95046C15.6955 7.35011 15.4775 7.7231 15.2093 8.05708C15.7013 8.24434 16.1714 8.52678 16.5653 8.9324C17.36 9.75082 17.8015 10.8547 17.8015 11.9999C17.8015 13.145 17.36 14.2489 16.5653 15.0673C16.1647 15.4799 15.7039 15.7676 15.2178 15.9563C15.8355 16.7318 16.1738 17.7029 16.1736 18.7055V20.9307C16.1736 21.483 15.7259 21.9307 15.1736 21.9307C14.6213 21.9307 14.1736 21.483 14.1736 20.9307V18.7055C14.1737 18.0725 13.9295 17.4708 13.5034 17.0317C13.0222 16.5358 12.4379 16.2544 11.9197 16.2541C11.882 16.2541 11.8449 16.252 11.8084 16.2479C11.7716 16.252 11.7343 16.2541 11.6965 16.2541H9.52759C8.9753 16.2541 8.52759 15.8064 8.52759 15.2541C8.52759 14.7018 8.9753 14.2541 9.52759 14.2541H11.6965C11.7343 14.2541 11.7716 14.2562 11.8084 14.2603C11.8451 14.2562 11.8824 14.2541 11.9202 14.2541H13.5457C14.2177 14.2541 14.7568 14.0588 15.1305 13.674C15.5569 13.2349 15.8015 12.6332 15.8015 11.9999C15.8015 11.3665 15.5569 10.7648 15.1305 10.3257C14.7733 9.95791 14.1507 9.74564 13.447 9.74564H11.8215C11.8006 9.74564 11.7799 9.74499 11.7593 9.74373C11.7386 9.74501 11.7176 9.74567 11.6965 9.74567H10.6121C10.0598 9.74567 9.61206 9.29795 9.61206 8.74567C9.61206 8.19338 10.0598 7.74567 10.6121 7.74567H11.6965C11.7175 7.74567 11.7382 7.74631 11.7589 7.74758C11.7796 7.74629 11.8005 7.74564 11.8215 7.74564H11.8229C12.1146 7.74557 12.4042 7.68642 12.6754 7.57078C12.9173 7.4676 13.2686 7.21224 13.5052 6.9686C13.7161 6.7514 13.8849 6.49195 14.0005 6.20434C14.1162 5.91669 14.176 5.60741 14.176 5.29444L14.176 3.06151C14.176 2.50923 14.6237 2.06152 15.176 2.06152Z\" fill=\"currentColor\"/> <path d=\"M9.20858 12.9999C8.89842 13 8.5908 13.0668 8.30523 13.1973C8.01956 13.3278 7.76128 13.5195 7.54809 13.7619C7.33483 14.0043 7.17164 14.2919 7.07066 14.6068C6.97091 14.9179 6.93448 15.2476 6.96409 15.5748C7.03955 16.178 7.32684 16.7256 7.76336 17.1163C7.90649 17.2443 8.22493 17.4075 8.68453 17.5346C9.1247 17.6563 9.57095 17.7112 9.87321 17.7058L9.89109 17.7056H10.5643C10.8067 17.7056 11.046 17.7548 11.2682 17.8497C11.4903 17.9445 11.6902 18.0826 11.8572 18.2547C12.0241 18.4267 12.1549 18.6292 12.2437 18.8501C12.3325 19.0709 12.3778 19.3065 12.3778 19.5438V20.9131C12.3778 21.4654 11.9301 21.9131 11.3778 21.9131C10.8255 21.9131 10.3778 21.4654 10.3778 20.9131V19.7056H9.89941C9.37735 19.7137 8.74238 19.6257 8.15137 19.4622C7.57618 19.3031 6.9104 19.0368 6.42969 18.6067C5.62146 17.8834 5.10696 16.8832 4.97689 15.8014L4.97427 15.777C4.91693 15.1766 4.98214 14.57 5.16618 13.9961C5.35024 13.4221 5.6495 12.8921 6.04637 12.4409C6.26805 12.1889 6.51751 11.9645 6.78948 11.7722C6.72025 11.7035 6.65325 11.6324 6.58861 11.5589C6.19174 11.1077 5.89248 10.5777 5.70842 10.0037C5.52438 9.42979 5.45917 8.82328 5.51651 8.2228L5.51913 8.19848C5.64919 7.11667 6.1637 6.11641 6.97193 5.39317C7.7786 4.67133 8.82071 4.27736 9.8993 4.29423H10.3777V3.06152C10.3777 2.50924 10.8254 2.06152 11.3777 2.06152C11.93 2.06152 12.3777 2.50924 12.3777 3.06152V4.45602C12.3777 4.69333 12.3323 4.92898 12.2436 5.14977C12.1548 5.37061 12.0239 5.57317 11.857 5.74516C11.6901 5.91721 11.4902 6.05534 11.2681 6.15015C11.0458 6.245 10.8066 6.29423 10.5642 6.29423H9.89095L9.87308 6.29407C9.3028 6.28387 8.74423 6.49108 8.3056 6.88358C7.86907 7.2742 7.58179 7.82184 7.50632 8.42505C7.47672 8.75224 7.51314 9.08194 7.6129 9.39304C7.71388 9.70793 7.87707 9.99552 8.09033 10.238C8.30351 10.4803 8.56179 10.672 8.84746 10.8025C9.13304 10.933 9.44066 10.9999 9.75082 10.9999C9.75395 10.9999 9.75707 10.9999 9.76019 10.9999H12.4619C13.0142 10.9999 13.4619 11.4477 13.4619 11.9999C13.4619 12.5522 13.0142 12.9999 12.4619 12.9999H9.20858Z\" fill=\"currentColor\"/>"}};
+
+</script>
+  <script>
 /* =====================================================================
    RTEÜ Endoskopi Kayıt Sistemi — Rapor şemaları
    Kaynak: T.C. Sağlık Bakanlığı SBSGM, "Gastrointestinal Endoskopi ve
@@ -910,10 +930,10 @@ window.DEFAULT_LOGO_PNG='data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAeAAAAHgC
   const hastaKlinik = (sutOptions, endikasyonlar, extra) => ({
     id: 'hasta', title: 'Hasta ve klinik bilgiler', icon: 'user',
     fields: [
-      { id: 'istemNo', label: 'İstem no', type: 'text', w: 3 },
+      { id: 'istemNo', label: 'İstem no', type: 'text', w: 2 },
       { id: 'raporNo', label: 'Rapor no', type: 'text', w: 3, auto: 'raporNo', req: true },
       { id: 'islemTarihi', label: 'İşlem tarihi ve saati', type: 'datetime', w: 3, req: true, auto: 'now' },
-      { id: 'aciliyet', label: 'İşlem durumu', type: 'seg', options: O.aciliyet, w: 3, ek: true },
+      { id: 'aciliyet', label: 'İşlem durumu', type: 'seg', options: O.aciliyet, w: 4, ek: true },
       { id: 'isteyenHekim', label: 'İsteyen hekim', type: 'text', w: 6, req: true },
       { id: 'isteyenBirim', label: 'İsteyen birim', type: 'text', w: 6, req: true, list: 'birimler' },
       { id: 'endikasyonlar', label: 'Endikasyon', type: 'multi', options: endikasyonlar, w: 12, req: true },
@@ -1040,7 +1060,7 @@ window.DEFAULT_LOGO_PNG='data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAeAAAAHgC
   });
 
   const sonuc = (extra) => ({
-    id: 'sonuc', title: 'Sonuç ve öneriler', icon: 'check',
+    id: 'sonuc', title: 'Sonuç ve öneriler', icon: 'checkc',
     fields: (extra || []).concat([
       { id: 'tani', label: 'Endoskopik tanı(lar)', type: 'textarea', w: 12, req: true, rows: 2 },
       { id: 'klinikYorum', label: 'Klinik yorum ve sonuç (klinik soruya yanıt)', type: 'textarea', w: 12, req: true, gen: true },
@@ -1280,7 +1300,7 @@ window.DEFAULT_LOGO_PNG='data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAeAAAAHgC
           { id: 'egriler', label: 'Eğri görüntüleri', type: 'photos', w: 12, stations: ['pH / empedans eğrisi', 'Ek eğri / olay örneği'] },
           { id: 'egriAciklama', label: 'Kayıt numarası, zaman aralığı ve açıklama', type: 'text', w: 12 }
         ] },
-      { id: 'degerlendirme', title: 'Hekim değerlendirmesi', icon: 'doc',
+      { id: 'degerlendirme', title: 'Hekim değerlendirmesi', icon: 'steth',
         fields: [
           { id: 'uzlasi', label: 'Yorumda kullanılan uzlaşı / protokol ve inceleme koşulu', type: 'text', w: 12, req: true, auto: 'lyon' },
           { id: 'teknikSorun', label: 'Teknik sorun veya işlemle ilişkili olay ve müdahale (varsa)', type: 'text', w: 12 }
@@ -1755,7 +1775,7 @@ window.DEFAULT_LOGO_PNG='data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAeAAAAHgC
           return `<div class="station ${ids.length ? 'done' : ''}"><div class="st-head"><span class="st-no">${i + 1}</span><span class="st-name">${esc(s)}</span>${ids.length ? '<i data-i="check" class="st-ok"></i>' : ''}</div>
             <div class="thumbs">${ids.map(id => thumb(id, path, s, dis)).join('')}${dis ? '' : addPhoto(path, s)}</div>
             <input type="text" class="st-note" placeholder="Görüntü no / not" data-f="${esc(path + '.notes.' + s)}" value="${esc(notes[s])}" ${dis}></div>`;
-        }).join('')}</div>`, 'photos-wrap');
+        }).join('')}</div>${dis ? '' : '<div class="hint photo-hint"><i data-i="image"></i> Görüntüyü istasyonun üzerine sürükleyip bırakabilir ya da istasyona tıklayıp <b>Ctrl+V</b> ile panodan yapıştırabilirsiniz (ör. Endocam ekran görüntüsü).</div>'}`, 'photos-wrap');
       }
     }
     return '';
@@ -2129,52 +2149,16 @@ window.DEFAULT_LOGO_PNG='data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAeAAAAHgC
   const $$ = (s, r = document) => Array.from(r.querySelectorAll(s));
 
   // ------------------------------------------------------------ ikonlar
-  const IC = {
-    home: '<path d="M3 11l9-8 9 8"/><path d="M5 10v10h14V10"/><path d="M10 20v-6h4v6"/>',
-    users: '<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.8-3.6 3.4-5.5 6.5-5.5s5.7 1.9 6.5 5.5"/><path d="M16 4.5a3.5 3.5 0 010 7"/><path d="M18 14.7c2 .7 3.2 2.5 3.6 5.3"/>',
-    user: '<circle cx="12" cy="8" r="4"/><path d="M4 21c1-4.2 4.1-6.5 8-6.5s7 2.3 8 6.5"/>',
-    list: '<path d="M8 6h13M8 12h13M8 18h13"/><circle cx="3.5" cy="6" r="1"/><circle cx="3.5" cy="12" r="1"/><circle cx="3.5" cy="18" r="1"/>',
-    star: '<path d="M12 3l2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1L3.2 9.5l6.1-.9z"/>',
-    flask: '<path d="M9 3h6M10 3v6L4.5 18.5A2 2 0 006.2 21.5h11.6a2 2 0 001.7-3L14 9V3"/><path d="M7 15h10"/>',
-    gear: '<circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 00.3 1.8l.1.1a2 2 0 11-2.8 2.8l-.1-.1a1.7 1.7 0 00-1.8-.3 1.7 1.7 0 00-1 1.5V21a2 2 0 01-4 0v-.1a1.7 1.7 0 00-1.1-1.5 1.7 1.7 0 00-1.8.3l-.1.1a2 2 0 11-2.8-2.8l.1-.1a1.7 1.7 0 00.3-1.8 1.7 1.7 0 00-1.5-1H3a2 2 0 010-4h.1a1.7 1.7 0 001.5-1.1 1.7 1.7 0 00-.3-1.8l-.1-.1a2 2 0 112.8-2.8l.1.1a1.7 1.7 0 001.8.3H9a1.7 1.7 0 001-1.5V3a2 2 0 014 0v.1a1.7 1.7 0 001 1.5 1.7 1.7 0 001.8-.3l.1-.1a2 2 0 112.8 2.8l-.1.1a1.7 1.7 0 00-.3 1.8V9a1.7 1.7 0 001.5 1H21a2 2 0 010 4h-.1a1.7 1.7 0 00-1.5 1z"/>',
-    plus: '<path d="M12 5v14M5 12h14"/>',
-    trash: '<path d="M4 7h16M10 11v6M14 11v6M5 7l1 13h12l1-13M9 7V4h6v3"/>',
-    check: '<path d="M4 12.5l5 5L20 6.5"/>',
-    camera: '<path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/>',
-    pdf: '<path d="M14 3H6v18h12V7z"/><path d="M14 3v4h4"/><path d="M8.5 16v-4h1.3a1.2 1.2 0 010 2.4H8.5M12.5 12v4h1a2 2 0 000-4zM17 12h-1.6v4M15.4 14h1.3"/>',
-    search: '<circle cx="11" cy="11" r="6.5"/><path d="M20 20l-4.2-4.2"/>',
-    tools: '<path d="M14.7 6.3a4 4 0 00-5.4 5l-6 6a1.4 1.4 0 002 2l6-6a4 4 0 005-5.4l-2.4 2.4-2-.6-.6-2z"/>',
-    heart: '<path d="M3 12h4l2-4 3 8 2-4h7"/>',
-    map: '<path d="M9 4L3 6.5v13.5l6-2.5 6 2.5 6-2.5V4l-6 2.5z"/><path d="M9 4v13.5M15 6.5V20"/>',
-    clock: '<circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/>',
-    chart: '<path d="M4 20V4M4 20h16"/><path d="M8 16v-5M12 16V8M16 16v-3"/>',
-    wave: '<path d="M2 12c2.5-5 5-5 7.5 0s5 5 7.5 0 3.5-3 5-2"/>',
-    doc: '<path d="M14 3H6v18h12V7z"/><path d="M14 3v4h4M9 12h6M9 16h6"/>',
-    lock: '<rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 018 0v3"/>',
-    download: '<path d="M12 4v11M7 10l5 5 5-5M5 20h14"/>',
-    upload: '<path d="M12 20V9M7 14l5-5 5 5M5 4h14"/>',
-    copy: '<rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V5a1 1 0 00-1-1H5a1 1 0 00-1 1v10a1 1 0 001 1h3"/>',
-    edit: '<path d="M4 20h4L19 9l-4-4L4 16z"/><path d="M13.5 6.5l4 4"/>',
-    spark: '<path d="M12 3v4M12 17v4M3 12h4M17 12h4M6 6l2.5 2.5M15.5 15.5L18 18M6 18l2.5-2.5M15.5 8.5L18 6"/>',
-    back: '<path d="M15 5l-7 7 7 7"/>',
-    alert: '<path d="M12 4l9 16H3z"/><path d="M12 10v4M12 17.2v.3"/>',
-    ugi: '<path d="M8 2v6c0 3 1 4 3 4h1c3 0 5 2 5 5s-2 5-5 5H9"/><circle cx="9" cy="22" r=".6"/>',
-    colo: '<path d="M6 20V8a3 3 0 013-3h6a3 3 0 013 3v8a2 2 0 01-2 2h-3"/><path d="M6 20h3"/>',
-    recto: '<path d="M12 3v10a4 4 0 004 4h3"/><path d="M8 21h8"/>',
-    ph: '<path d="M4 18c3 0 3-9 6-9s3 6 6 6 2-8 4-8"/><path d="M3 21h18"/>',
-    mot: '<path d="M3 6h18M3 12h18M3 18h18"/><path d="M7 4v16M12 4v16M17 4v16" opacity=".35"/>',
-    logout: '<path d="M15 4h4v16h-4M10 8l-4 4 4 4M6 12h10"/>',
-    eye: '<path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/>',
-    info: '<circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7.5v.3"/>',
-    sun: '<circle cx="12" cy="12" r="4"/><path d="M12 2.5v2M12 19.5v2M4.6 4.6l1.4 1.4M18 18l1.4 1.4M2.5 12h2M19.5 12h2M4.6 19.4L6 18M18 6l1.4-1.4"/>',
-    moon: '<path d="M20 14.5A8 8 0 119.5 4a6.5 6.5 0 0010.5 10.5z"/>',
-    auto: '<circle cx="12" cy="12" r="8.5"/><path d="M12 3.5v17a8.5 8.5 0 000-17z" fill="currentColor"/>',
-    calendar: '<rect x="3.5" y="5" width="17" height="15" rx="2"/><path d="M3.5 10h17M8 3v4M16 3v4"/>'
+  // Simgeler js/icons.js'den gelir (Lucide + Healthicons)
+  const svgIcon = (k, cls = 'ic') => {
+    const I = (window.ICONS || {})[k]; if (!I) return '';
+    return I.s ? `<svg class="${cls}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${I.b}</svg>`
+      : `<svg class="${cls} fill" viewBox="${I.v}" fill="currentColor" aria-hidden="true">${I.b.replace(/fill="#[0-9a-fA-F]{3,6}"/g, 'fill="currentColor"')}</svg>`;
   };
+
   function icons(root = document) {
     $$('i[data-i]', root).forEach(i => {
-      const k = i.getAttribute('data-i'); if (!IC[k]) return;
-      i.outerHTML = `<svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${IC[k]}</svg>`;
+      const h = svgIcon(i.getAttribute('data-i')); if (h) i.outerHTML = h;
     });
   }
 
@@ -2361,12 +2345,19 @@ window.DEFAULT_LOGO_PNG='data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAeAAAAHgC
       <div class="fld w12"><label class="lbl">Ek hastalıklar / sürekli kullanılan ilaçlar</label><textarea id="pEk" rows="2">${esc(p.ek)}</textarea></div>
     </div>`;
   }
+  function tcValid(t) {
+    if (!/^[1-9]\d{10}$/.test(t)) return false; const d = t.split('').map(Number);
+    const d10 = ((d[0] + d[2] + d[4] + d[6] + d[8]) * 7 - (d[1] + d[3] + d[5] + d[7])) % 10;
+    const d11 = d.slice(0, 10).reduce((a, b) => a + b, 0) % 10;
+    return ((d10 + 10) % 10) === d[9] && d11 === d[10];
+  }
   function readPatientForm(m, p) {
     const v = id => $('#' + id, m).value.trim();
     const sex = $('#pSex .on', m);
     Object.assign(p, { ad: v('pAd'), soyad: v('pSoyad'), protokol: v('pProt'), tc: v('pTc'), dogum: v('pDob'), cinsiyet: sex ? sex.dataset.v : '', tel: v('pTel'), alerji: v('pAlerji'), ek: v('pEk') });
     if (!p.ad || !p.soyad || !p.protokol || !p.dogum || !p.cinsiyet) { toast('Ad, soyad, protokol no, doğum tarihi ve cinsiyet zorunludur.', 'bad'); return false; }
-    if (p.tc && !/^\d{11}$/.test(p.tc)) { toast('T.C. kimlik no 11 haneli olmalıdır.', 'bad'); return false; }
+    if (p.tc && !tcValid(p.tc)) { toast('T.C. kimlik no geçersiz (11 hane ve kontrol basamakları tutmalı).', 'bad'); return false; }
+    if (p.dogum && new Date(p.dogum) > new Date()) { toast('Doğum tarihi bugünden sonra olamaz.', 'bad'); return false; }
     return true;
   }
   function editPatient(p, after) {
@@ -2387,7 +2378,7 @@ window.DEFAULT_LOGO_PNG='data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAeAAAAHgC
   }
   function pickPatient(type) {
     const m = modal(`<h3>${typeBadge(type)} Hasta seçin</h3>
-      <div class="searchbox"><i data-i="search"></i><input id="pq" placeholder="Ad, soyad, protokol veya T.C. no ile arayın" autocomplete="off"></div>
+      <div class="searchbox"><i data-i="find"></i><input id="pq" placeholder="Ad, soyad, protokol veya T.C. no ile arayın" autocomplete="off"></div>
       <div class="pick" id="plist"></div>
       <div class="modal-actions"><button class="btn ghost" data-close>Vazgeç</button><button class="btn primary" id="pnew"><i data-i="plus"></i> Yeni hasta</button></div>`, { wide: true });
     const draw = () => {
@@ -2405,7 +2396,7 @@ window.DEFAULT_LOGO_PNG='data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAeAAAAHgC
   // ------------------------------------------------------------ HASTALAR
   route(/^\/hastalar$/, async () => {
     main(`<div class="page-h"><div><h1>Hastalar</h1><p class="muted">${APP.patients.length} kayıtlı hasta</p></div><button class="btn primary" id="addP"><i data-i="plus"></i> Yeni hasta</button></div>
-      <div class="card"><div class="searchbox"><i data-i="search"></i><input id="q" placeholder="Ad, soyad, protokol veya T.C. no ile arayın" autocomplete="off"></div><div id="pl"></div></div>`);
+      <div class="card"><div class="searchbox"><i data-i="find"></i><input id="q" placeholder="Ad, soyad, protokol veya T.C. no ile arayın" autocomplete="off"></div><div id="pl"></div></div>`);
     const draw = () => {
       const q = $('#q').value.toLocaleLowerCase('tr');
       const L = APP.patients.filter(p => !q || [p.ad, p.soyad, p.protokol, p.tc].join(' ').toLocaleLowerCase('tr').includes(q))
@@ -2454,7 +2445,7 @@ window.DEFAULT_LOGO_PNG='data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAeAAAAHgC
     main(`<div class="page-h"><div><h1>İşlemler</h1><p class="muted" id="cnt"></p></div>
       <div class="btns"><button class="btn ghost" id="csv"><i data-i="download"></i> CSV</button><button class="btn ghost" id="lpdf"><i data-i="pdf"></i> Liste PDF</button><button class="btn primary" id="bpdf"><i data-i="pdf"></i> Raporları tek PDF</button></div></div>
       <div class="card filters">
-        <div class="searchbox"><i data-i="search"></i><input id="fq" placeholder="Hasta, protokol, rapor no veya tanı" value="${esc(f.q || '')}"></div>
+        <div class="searchbox"><i data-i="find"></i><input id="fq" placeholder="Hasta, protokol, rapor no veya tanı" value="${esc(f.q || '')}"></div>
         <select id="ftip"><option value="">Tüm işlem türleri</option>${TYPE_KEYS.map(k => `<option value="${k}" ${f.tip === k ? 'selected' : ''}>${esc(S.TYPES[k].short)}</option>`).join('')}</select>
         <select id="fdurum"><option value="">Tüm durumlar</option><option value="taslak" ${f.durum === 'taslak' ? 'selected' : ''}>Taslak</option><option value="onayli" ${f.durum === 'onayli' ? 'selected' : ''}>Onaylı</option></select>
         <select id="fhekim"><option value="">Tüm hekimler</option>${hekimler.map(h => `<option ${f.hekim === h ? 'selected' : ''}>${esc(h)}</option>`).join('')}</select>
@@ -2499,10 +2490,11 @@ window.DEFAULT_LOGO_PNG='data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAeAAAAHgC
       <div class="proc-head card" style="--tc:${T.color}">
         <div class="ph-l"><span class="ph-ic"><i data-i="${T.icon}"></i></span><div><h1>${esc(T.title)}</h1>
         <p class="muted"><b>${esc(pname(pt))}</b> · ${esc(pt.protokol || '')} · ${age(pt.dogum, procDate(p)) ?? '?'} yaş · ${esc(pt.cinsiyet || '')} · <span>${esc(p.data.raporNo || '')}</span></p></div></div>
-        <div class="ph-r">${statusBadge(p)}<span class="savestate" id="ss">Kaydedildi</span></div>
+        <div class="ph-r">${p.activeSec ? `<span class="timer" title="Bu rapor üzerinde aktif çalışılan süre"><i data-i="timer"></i> ${Math.round(p.activeSec / 60)} dk</span>` : ''}${statusBadge(p)}<span class="savestate" id="ss">Kaydedildi</span></div>
       </div>
       <div class="form-layout">
         <aside class="toc card"><div class="toc-pct"><div class="ring" id="ring"></div><div><b id="pctT"></b><div class="muted sm">kılavuz zorunlu alanları</div></div></div>
+          <button class="btn ghost sm block" id="bMiss" type="button"><i data-i="next"></i> İlk eksik alana git</button>
           <nav id="toc">${secs.map(s => `<a href="#sec-${s.id}" data-toc="${s.id}"><span>${esc(s.title)}</span><em data-tocpct="${s.id}"></em></a>`).join('')}</nav>
           <div class="toc-actions">
             <button class="btn primary block" id="bPdf"><i data-i="pdf"></i> PDF olarak dışa aktar</button>
@@ -2524,7 +2516,16 @@ window.DEFAULT_LOGO_PNG='data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAeAAAAHgC
 
     const save = async () => { clearTimeout(saveT); saveT = null; if (!dirty) return; dirty = false; p.updatedAt = new Date().toISOString(); await DB.put('procs', p); $('#ss').textContent = 'Kaydedildi'; $('#ss').classList.remove('busy'); };
     const queue = () => { dirty = true; $('#ss').textContent = 'Kaydediliyor…'; $('#ss').classList.add('busy'); clearTimeout(saveT); saveT = setTimeout(save, 500); };
-    APP.leave = save;
+    // raporlama süresi: sayfa görünür ve son 60 sn içinde etkileşim varsa aktif süre sayılır
+    let lastAct = Date.now(); const act = () => { lastAct = Date.now(); };
+    ['pointerdown', 'keydown', 'input'].forEach(ev => fm.addEventListener(ev, act, { passive: true }));
+    const tick = setInterval(() => {
+      if (!document.body.contains(fm)) return clearInterval(tick);
+      if (document.visibilityState === 'visible' && Date.now() - lastAct < 60000 && p.status !== 'onayli') { p.activeSec = (p.activeSec || 0) + 15; dirty = true; clearTimeout(saveT); saveT = setTimeout(save, 500); }
+    }, 15000);
+    const onHide = () => { if (document.visibilityState === 'hidden') save(); };
+    document.addEventListener('visibilitychange', onHide); window.addEventListener('pagehide', save);
+    APP.leave = async () => { clearInterval(tick); document.removeEventListener('paste', onPaste); document.removeEventListener('visibilitychange', onHide); window.removeEventListener('pagehide', save); await save(); };
 
     function refresh() {
       const d = p.data;
@@ -2585,22 +2586,38 @@ window.DEFAULT_LOGO_PNG='data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAeAAAAHgC
       setVal(t.dataset.f, v);
       if (t.classList.contains('reg-note')) {/* no-op */ }
     });
+    // görüntü ekleme: dosya seçimi, panodan yapıştırma (Ctrl+V) ve sürükle-bırak
+    let target = null; // son seçilen istasyon / bulgu
+    async function addImages(path, st, files, secId) {
+      files = files.filter(f => f && /^image\//.test(f.type)); if (!files.length) return;
+      if (ro && secId !== 'patoloji') return toast('Onaylı raporda görüntü eklenemez.', 'bad');
+      for (const file of files) {
+        try {
+          const im = await compress(file); const iid = DB.uid('i');
+          const rec = { id: iid, procId: p.id, data: im.data, w: im.w, h: im.h, createdAt: new Date().toISOString() };
+          await DB.put('images', rec); imgCache.set(iid, rec);
+          if (st) { const cur = F.getPath(p.data, path) || {}; cur.imgs = cur.imgs || {}; (cur.imgs[st] = cur.imgs[st] || []).push(iid); F.setPath(p.data, path, cur); }
+          else { const arr = F.getPath(p.data, path) || []; arr.push(iid); F.setPath(p.data, path, arr); }
+        } catch (err) { toast('Görüntü okunamadı: ' + (file.name || ''), 'bad'); }
+      }
+      queue(); rerenderSec(secId); toast(files.length + ' görüntü eklendi.');
+    }
+    const dropInfo = el => { const inp = el && el.querySelector('input[data-photo]'); return inp ? { path: inp.dataset.photo, st: inp.dataset.st, sec: secOf(inp) } : null; };
+    fm.addEventListener('pointerdown', e => { const z = e.target.closest('.station, .fld[data-fid$=".foto"]'); if (z) { $$('.st-target', fm).forEach(x => x.classList.remove('st-target')); z.classList.add('st-target'); target = z; } });
+    fm.addEventListener('dragover', e => { const z = e.target.closest('.station, .fld[data-fid$=".foto"]'); if (z && !ro) { e.preventDefault(); z.classList.add('drop'); } });
+    fm.addEventListener('dragleave', e => { const z = e.target.closest('.station, .fld[data-fid$=".foto"]'); if (z) z.classList.remove('drop'); });
+    fm.addEventListener('drop', async e => { const z = e.target.closest('.station, .fld[data-fid$=".foto"]'); if (!z) return; e.preventDefault(); z.classList.remove('drop'); const d = dropInfo(z); if (d) await addImages(d.path, d.st, Array.from(e.dataTransfer.files || []), d.sec); });
+    const onPaste = async e => {
+      const files = Array.from(e.clipboardData && e.clipboardData.files || []).filter(f => /^image\//.test(f.type)); if (!files.length) return;
+      const z = target && document.body.contains(target) ? target : null;
+      if (!z) return toast('Önce görüntünün ekleneceği fotoğraf istasyonuna tıklayın, sonra Ctrl+V ile yapıştırın.', 'warn');
+      e.preventDefault(); const d = dropInfo(z); if (d) await addImages(d.path, d.st, files, d.sec);
+    };
+    document.addEventListener('paste', onPaste);
+
     fm.addEventListener('change', async e => {
       const t = e.target;
-      if (t.dataset.photo) {
-        const files = Array.from(t.files || []); if (!files.length) return;
-        const path = t.dataset.photo, st = t.dataset.st;
-        for (const file of files) {
-          try {
-            const im = await compress(file); const iid = DB.uid('i');
-            const rec = { id: iid, procId: p.id, data: im.data, w: im.w, h: im.h, createdAt: new Date().toISOString() };
-            await DB.put('images', rec); imgCache.set(iid, rec);
-            if (st) { const cur = F.getPath(p.data, path) || {}; cur.imgs = cur.imgs || {}; (cur.imgs[st] = cur.imgs[st] || []).push(iid); F.setPath(p.data, path, cur); }
-            else { const arr = F.getPath(p.data, path) || []; arr.push(iid); F.setPath(p.data, path, arr); }
-          } catch (err) { toast('Görüntü okunamadı: ' + file.name, 'bad'); }
-        }
-        queue(); rerenderSec(secOf(t));
-      }
+      if (t.dataset.photo) { await addImages(t.dataset.photo, t.dataset.st, Array.from(t.files || []), secOf(t)); }
     });
     fm.addEventListener('click', async e => {
       const b = e.target.closest('button,[data-img]'); if (!b) return;
@@ -2649,7 +2666,7 @@ window.DEFAULT_LOGO_PNG='data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAeAAAAHgC
     };
     if (!ro) { $('#bAp').onclick = approve; $('#bAp2').onclick = approve; }
     else $('#bUnap').onclick = async () => { if (await confirmBox('Onay kaldırılsın mı? Rapor yeniden taslak olur.', 'Onayı kaldır')) { p.status = 'taslak'; delete p.approvedAt; dirty = true; await save(); router(); } };
-    $('#bDel').onclick = async () => { if (await confirmBox('Bu işlem kaydı ve görüntüleri kalıcı olarak silinsin mi?', 'Sil', true)) { clearTimeout(saveT); dirty = false; await DB.deleteProc(p.id); APP.procs = APP.procs.filter(x => x.id !== p.id); APP.leave = null; toast('Kayıt silindi.'); location.hash = '#/hasta/' + pt.id; } };
+    $('#bDel').onclick = async () => { if (await confirmBox('Bu işlem kaydı ve görüntüleri kalıcı olarak silinsin mi?', 'Sil', true)) { clearTimeout(saveT); dirty = false; await APP.leave(); APP.leave = null; await DB.deleteProc(p.id); APP.procs = APP.procs.filter(x => x.id !== p.id); toast('Kayıt silindi.'); location.hash = '#/hasta/' + pt.id; } };
     if ($('#bNormal')) $('#bNormal').onclick = async () => {
       const d = p.data, bf = secs.flatMap(x => x.fields).find(f => f.type === 'regions');
       const cur = d.bolgeler || {}; bf.rows.forEach(r => { cur[r] = cur[r] || {}; if (!cur[r].d) cur[r].d = 'Normal'; }); d.bolgeler = cur;
@@ -2667,6 +2684,12 @@ window.DEFAULT_LOGO_PNG='data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAeAAAAHgC
     // içindekiler vurgusu
     const io = new IntersectionObserver(es => es.forEach(en => { if (en.isIntersecting) { $$('#toc a').forEach(a => a.classList.toggle('on', a.dataset.toc === en.target.dataset.sec)); } }), { rootMargin: '-30% 0px -60% 0px' });
     $$('.sec', fm).forEach(s => io.observe(s));
+    $('#bMiss').onclick = () => {
+      const c = F.completeness(p.type, p.data); if (!c.missing.length) return toast('Kılavuz zorunlu alanlarının tamamı dolu.');
+      const m = c.missing[0]; const w = $(`[data-fid="${CSS.escape(m.id)}"]`, $('#sec-' + m.secId)) || $('#sec-' + m.secId);
+      w.scrollIntoView({ behavior: 'smooth', block: 'center' }); w.classList.add('flash'); setTimeout(() => w.classList.remove('flash'), 1600);
+      const i = $('input,select,textarea,button', w); if (i) setTimeout(() => i.focus({ preventScroll: true }), 350);
+    };
     refresh();
   });
 
@@ -2704,8 +2727,15 @@ window.DEFAULT_LOGO_PNG='data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAeAAAAHgC
         u7: pct(ug.filter(p => F.num(p.data.incelemeSuresi) >= 7).length, ug.length), u7N: ug.length
       });
     });
+    const med = a => { if (!a.length) return null; const s = a.slice().sort((x, y) => x - y), m = Math.floor(s.length / 2); return s.length % 2 ? s[m] : (s[m - 1] + s[m]) / 2; };
+    const timing = TYPE_KEYS.map(k => {
+      const ap = L.filter(p => p.type === k && p.status === 'onayli');
+      const act = ap.filter(p => p.activeSec).map(p => p.activeSec / 60);
+      const tot = ap.filter(p => p.approvedAt && p.createdAt).map(p => (new Date(p.approvedAt) - new Date(p.createdAt)) / 60000).filter(x => x >= 0);
+      return { k, n: ap.length, act: med(act), actN: act.length, tot: med(tot) };
+    });
     return {
-      n: L.length, counts: TYPE_KEYS.map(k => [k, L.filter(p => p.type === k).length]),
+      timing, n: L.length, counts: TYPE_KEYS.map(k => [k, L.filter(p => p.type === k).length]),
       ind: [
         { k: 'ugi7', t: 'Üst GİS: ≥7 dk süren ve süresi belgelenmiş tam tanısal inceleme oranı', ref: 'Kılavuz 7.1 · asgari %90, hedef %95', v: pct(ugi7.length, ugiElig.length), num: ugi7.length, den: ugiElig.length, min: 90, target: 95, unit: '%', note: ugiNoT.length ? `${ugiNoT.length} işlemde süre kaydı yok (paydada kalır).` : '' },
         { k: 'wt', t: 'Kolonoskopi: ortalama geri çekilme süresi (biyopsi/polipektomisiz normal işlemler)', ref: 'Kılavuz 7.2 · ≥45 yaş, tarama/sürveyans/tanısal · hedef ≥8 dk', v: mean(wtElig.map(p => F.num(p.data.geriCekilme))), num: null, den: wtElig.length, min: 8, target: 8, unit: 'dk' },
@@ -2736,9 +2766,14 @@ window.DEFAULT_LOGO_PNG='data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAeAAAAHgC
       }).join('')}</div>
       <div class="card"><div class="card-h"><h2>Endoskopist bazında</h2></div><div class="tbl-scroll"><table class="tbl"><thead><tr><th>Endoskopist</th><th>Toplam işlem</th><th>Üst GİS ≥7 dk</th><th>Ort. geri çekilme</th><th>ADR</th></tr></thead><tbody>
       ${Object.entries(q.byHekim).map(([h, v]) => `<tr><td><b>${esc(h)}</b></td><td>${v.n}</td><td>${v.u7 != null ? F.fmt(v.u7) + '% <span class="muted">(n=' + v.u7N + ')</span>' : '—'}</td><td>${v.wt != null ? F.fmt(v.wt) + ' dk <span class="muted">(n=' + v.wtN + ')</span>' : '—'}</td><td>${v.adr != null ? F.fmt(v.adr) + '% <span class="muted">(n=' + v.adrN + ')</span>' : '—'}</td></tr>`).join('') || '<tr><td colspan="5" class="muted">Kayıt yok</td></tr>'}
-      </tbody></table></div><p class="muted sm">Dışlama: işlem formundaki "Kalite göstergesi verisi" bölümünde işaretlenen nedenler; üst GİS'te "Acil" işlemler otomatik dışlanır. Az sayıda işlemde (n &lt;30) oranlar kararsızdır; yorumda dikkate alınız.</p></div>`;
+      </tbody></table></div>
+      <div class="card-h" style="margin-top:18px"><h2><i data-i="timer"></i> Raporlama süresi (onaylı raporlar)</h2></div>
+      <div class="tbl-scroll"><table class="tbl"><thead><tr><th>İşlem</th><th>Onaylı rapor</th><th>Aktif çalışma süresi (medyan)</th><th>Açılıştan onaya (medyan)</th></tr></thead><tbody>
+      ${q.timing.map(t => `<tr><td>${typeBadge(t.k)}</td><td>${t.n}</td><td>${t.act != null ? F.fmt(t.act) + ' dk <span class="muted">(n=' + t.actN + ')</span>' : '—'}</td><td>${t.tot != null ? (t.tot >= 120 ? F.fmt(t.tot / 60) + ' sa' : F.fmt(t.tot) + ' dk') : '—'}</td></tr>`).join('')}
+      </tbody></table></div><p class="muted sm">Aktif süre, rapor ekranı açıkken ve son 1 dakikada giriş yapılmışken sayılır; sürüm 1.2 öncesi raporlarda ölçülmemiştir.</p>
+      <p class="muted sm">Dışlama: işlem formundaki "Kalite göstergesi verisi" bölümünde işaretlenen nedenler; üst GİS'te "Acil" işlemler otomatik dışlanır. Az sayıda işlemde (n &lt;30) oranlar kararsızdır; yorumda dikkate alınız.</p></div>`;
     };
-    $$('.filters input,.filters select').forEach(e => e.oninput = draw); draw();
+    $$('.filters input,.filters select').forEach(e => e.oninput = () => { draw(); icons($('#qres')); }); draw();
     $('#qpdf').onclick = () => PDF.quality(quality(cur()), cur());
   });
 
@@ -2759,7 +2794,7 @@ window.DEFAULT_LOGO_PNG='data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAeAAAAHgC
   route(/^\/kisaltmalar$/, async () => {
     const G = S.GLOSSARY, keys = Object.keys(G).sort((a, b) => a.localeCompare(b, 'tr'));
     main(`<div class="page-h"><div><h1>Kısaltmalar ve ölçekler</h1><p class="muted">Formda ve raporlarda geçen kısaltmaların açıklamaları. PDF raporların sonuna, o raporda geçen kısaltmalar otomatik eklenir.</p></div></div>
-      <div class="card"><div class="searchbox"><i data-i="search"></i><input id="gq" placeholder="Kısaltma veya terim arayın"></div><div id="gl" class="gloss"></div></div>`);
+      <div class="card"><div class="searchbox"><i data-i="find"></i><input id="gq" placeholder="Kısaltma veya terim arayın"></div><div id="gl" class="gloss"></div></div>`);
     const draw = () => { const q = $('#gq').value.toLocaleLowerCase('tr');
       $('#gl').innerHTML = keys.filter(k => !q || (k + ' ' + G[k]).toLocaleLowerCase('tr').includes(q)).map(k => `<div class="g-i"><b>${esc(k)}</b><span>${esc(G[k])}</span></div>`).join('') || '<div class="empty-sm">Sonuç yok.</div>'; };
     $('#gq').oninput = draw; draw();
@@ -2863,7 +2898,7 @@ window.DEFAULT_LOGO_PNG='data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAeAAAAHgC
   APP.setTheme = t => {
     const r = document.documentElement; r.setAttribute('data-theme', t);
     try { localStorage.setItem('rteu-theme', t); } catch (e) { }
-    const b = $('#themeBtn'); if (b) { b.innerHTML = `<svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${IC[THEMES[t][0]]}</svg><b>${THEMES[t][1]}</b>`; b.title = 'Renk teması: ' + THEMES[t][1] + ' (değiştirmek için tıklayın)'; }
+    const b = $('#themeBtn'); if (b) { b.innerHTML = `${svgIcon(THEMES[t][0])}<b>${THEMES[t][1]}</b>`; b.title = 'Renk teması: ' + THEMES[t][1] + ' (değiştirmek için tıklayın)'; }
   };
   const mq = window.matchMedia ? matchMedia('(prefers-color-scheme: dark)') : null;
   if (mq) { const f = () => document.documentElement.classList.toggle('sys-dark', mq.matches); f(); (mq.addEventListener ? mq.addEventListener('change', f) : mq.addListener(f)); }
@@ -2924,10 +2959,30 @@ window.DEFAULT_LOGO_PNG='data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAeAAAAHgC
     if (APP.settings.pinHash) lock(); else resetIdle();
     // yükleme istemi
     let dp; window.addEventListener('beforeinstallprompt', e => { e.preventDefault(); dp = e; $('#install').hidden = false; });
-    $('#install').onclick = async () => { if (!dp) return; dp.prompt(); await dp.userChoice; dp = null; $('#install').hidden = true; };
+    const standalone = matchMedia('(display-mode: standalone)').matches || navigator.standalone;
+    if (!standalone) $('#install').hidden = false;
+    $('#install').onclick = async () => {
+      if (dp) { dp.prompt(); const r = await dp.userChoice; dp = null; if (r.outcome === 'accepted') $('#install').hidden = true; return; }
+      const ios = /iphone|ipad|ipod/i.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+      modal(`<h3><i data-i="download"></i> Uygulamayı yükleme</h3>
+        ${ios ? '<p><b>iPhone / iPad (Safari):</b> alttaki <b>Paylaş</b> simgesine dokunun › <b>Ana Ekrana Ekle</b> › <b>Ekle</b>.</p>' : ''}
+        <p><b>Bilgisayar (Chrome / Edge):</b> adres çubuğunun sağındaki yükle simgesine tıklayın. Simge yoksa Chrome'da <b>⋮ › Yayınla, kaydet ve paylaş › Sayfayı uygulama olarak yükle</b>; Edge'de <b>… › Uygulamalar › Bu siteyi uygulama olarak yükle</b>.</p>
+        <p><b>Android (Chrome):</b> <b>⋮ › Uygulamayı yükle</b> ya da <b>Ana ekrana ekle</b>.</p>
+        <p class="muted sm">Firefox ve masaüstü Safari uygulama yüklemeyi desteklemez. Uygulama zaten yüklüyse bu düğme yüklü uygulamada görünmez.</p>
+        <div class="modal-actions"><button class="btn primary" data-close>Tamam</button></div>`);
+    };
     window.addEventListener('online', () => $('#net').classList.remove('off')); window.addEventListener('offline', () => $('#net').classList.add('off'));
     if (!navigator.onLine) $('#net').classList.add('off');
-    if ('serviceWorker' in navigator && location.protocol.startsWith('http')) navigator.serviceWorker.register('sw.js').catch(() => { });
+    if ('serviceWorker' in navigator && location.protocol.startsWith('http')) navigator.serviceWorker.register('sw.js').then(reg => {
+      const ask = w => { if (!w || !navigator.serviceWorker.controller) return;
+        const b = document.createElement('div'); b.className = 'update-bar'; b.innerHTML = `<span>Uygulamanın yeni sürümü hazır.</span><button class="btn sm light" type="button">Şimdi güncelle</button>`;
+        document.body.appendChild(b); b.querySelector('button').onclick = async () => { if (APP.leave) await APP.leave(); w.postMessage('skip'); };
+      };
+      if (reg.waiting) ask(reg.waiting);
+      reg.addEventListener('updatefound', () => { const w = reg.installing; w && w.addEventListener('statechange', () => { if (w.state === 'installed') ask(w); }); });
+      let reloaded = false; navigator.serviceWorker.addEventListener('controllerchange', () => { if (!reloaded) { reloaded = true; location.reload(); } });
+      setInterval(() => reg.update().catch(() => { }), 30 * 60 * 1000);
+    }).catch(() => { });
     if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => { });
     // yedek hatırlatma
     const lb = await DB.meta('lastBackup');
