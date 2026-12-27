@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="tr" data-theme="auto">
 <head>
-  <meta charset="utf-8">
+  <meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-7K6GxWO7lFTAKVwr77ESS5MHUCzCqfh0/2KtD61HJ1k=' 'sha256-e4lw3WGK/1U53yJoU9KuNrzxiAQq1utLz8XDBavz9wI=' 'sha256-DMyV7hdpKu96+EwfYImS5aD/zHQqBYOtOIiMuYbiZLk=' 'sha256-M6/4CLj5EAqguglq9fj7fSaIkxPVrvvgG6sv4rzumWU=' 'sha256-KCG/9dz7WkGop/gdOXTyyHOWyhO2EfBPROJOXuXz53Y=' 'sha256-oOFhOXXx5jZCncTPM0lRlWjQVsLcEbEpKWLTyHXN7Jc=' 'sha256-Sj2b3vPjCdDmmMsRAxQmG6bKSTz2WvNAsQ8wfPL0Go0=' 'sha256-MsrvkvdwV60+JCz0OGuo5cKDkf5MgVakknmFaE5XSmc=' 'sha256-9QjulMjiKu2RZ3p+AAT5V0emlLtKp1LfLujE4MDqEWA=' 'sha256-RcGKgHO71AvQZcWk7X25cMtRJdjJuxsiLiqwX5SAdLw=' 'sha256-b6Tqmf/zXX+57llB9F+EKmjc7KHl4tJTXMAToEGU4gc=' 'sha256-CGkb6mZYE6DwCdXOj8MPC7zFW92dSMSvnS6r4TXDgUE='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; connect-src 'self'; media-src 'self' blob:; worker-src 'self'; frame-src blob:; object-src 'none'; base-uri 'none'; form-action 'none'; manifest-src 'self'">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <title>Endoskopi Kayıt Sistemi · RTEÜ Tıp Fakültesi</title>
   <meta name="description" content="RTEÜ Tıp Fakültesi Gastroenteroloji Bilim Dalı — Sağlık Bakanlığı kılavuzuna uygun yapılandırılmış endoskopi ve GİS fonksiyon testleri kayıt sistemi. Çevrimdışı çalışır.">
@@ -458,7 +458,7 @@ input[type=date]::-webkit-calendar-picker-indicator, input[type=time]::-webkit-c
   </div>
   <div id="toasts" aria-live="polite"></div>
   <noscript>Bu uygulama JavaScript gerektirir.</noscript>
-  <script>window.APP_VERSION = '1.2.0';</script>
+  <script>window.APP_VERSION = '1.3.0';</script>
   <script>
 /** @license
  *
@@ -1496,17 +1496,43 @@ window.ICONS={"home": {"s": 1, "b": "<path d=\"M15 21v-8a1 1 0 0 0-1-1h-4a1 1 0 
       return {
         app: 'rteu-endoskopi', version: 1, exportedAt: new Date().toISOString(),
         patients: await DB.all('patients'), procs: await DB.all('procs'),
-        images: await DB.all('images'), meta: await DB.all('meta')
+        images: await DB.all('images'), meta: (await DB.all('meta')).map(m => { if (m.key !== 'settings' || !m.value) return m; const v = Object.assign({}, m.value); delete v.pinHash; return { key: m.key, value: v }; })
       };
-    },
-    async importAll(data, replace) {
-      if (!data || data.app !== 'rteu-endoskopi') throw new Error('Bu dosya bir RTEÜ Endoskopi yedeği değil.');
-      if (replace) for (const s of ['patients', 'procs', 'images']) await DB.clear(s);
-      for (const p of data.patients || []) await DB.put('patients', p);
-      for (const p of data.procs || []) await DB.put('procs', p);
-      for (const p of data.images || []) await DB.put('images', p);
-      for (const m of data.meta || []) if (m.key !== 'pin') await DB.put('meta', m);
     }
+  };
+
+  // Yedeği önce denetler, sonra tek işlemde (transaction) yazar: dosya bozuksa ya da yazım yarıda kalırsa mevcut kayıtlar olduğu gibi kalır.
+  DB.yedekDenetle = d => {
+    if (!d || d.app !== 'rteu-endoskopi') throw new Error('Bu dosya bu uygulamanın yedeği değil.');
+    const K = /^[\w.:-]{1,80}$/, S = ['patients', 'procs', 'images'], out = {};
+    for (const s of S) {
+      const L = d[s] === undefined ? [] : d[s]; if (!Array.isArray(L)) throw new Error('Yedek dosyası bozuk (' + s + ').');
+      L.forEach((x, i) => { if (!x || typeof x !== 'object' || !K.test(String(x.id || ''))) throw new Error('Yedek dosyası bozuk: ' + s + ', ' + (i + 1) + '. kayıt. Hiçbir kayıt değiştirilmedi.');
+        for (const k of ['patientId', 'procId']) if (x[k] != null && !K.test(String(x[k]))) throw new Error('Yedek dosyası bozuk: ' + s + ', ' + (i + 1) + '. kaydın hasta bağlantısı geçersiz. Hiçbir kayıt değiştirilmedi.');
+        for (const k of Object.keys(x)) if (typeof x[k] === 'string' && /^data:/i.test(x[k]) && !/^data:image\/(png|jpe?g|webp|gif|bmp);base64,[A-Za-z0-9+/=\s]+$/i.test(x[k])) throw new Error('Yedekte geçersiz görüntü var. Hiçbir kayıt değiştirilmedi.'); });
+      out[s] = L;
+    }
+    const m = Object.fromEntries((Array.isArray(d.meta) ? d.meta : []).filter(x => x && typeof x.key === 'string').map(x => [x.key, x.value]));
+    out.ayar = m.settings && typeof m.settings === 'object' ? Object.assign({}, m.settings) : null;
+    if (out.ayar) { delete out.ayar.users; delete out.ayar.pinHash; for (const k of ['logo', 'logo2']) if (out.ayar[k] && !/^data:image\/(png|jpe?g|webp|gif|bmp);base64,[A-Za-z0-9+/=\s]+$/i.test(out.ayar[k])) delete out.ayar[k]; }
+    out.codeSeq = Number(m.codeSeq) || 0; return out;
+  };
+  DB.yedekYukle = async (d, degistir) => {
+    const S = ['patients', 'procs', 'images'], y = DB.yedekDenetle(d), var_ = {};
+    const simdi = (await DB.meta('settings')) || {}, sira = (await DB.meta('codeSeq')) || 0;
+    if (!degistir) for (const s of S) var_[s] = new Map((await DB.all(s)).map(x => [x.id, x]));
+    const db = await open(), t = db.transaction([...S, 'meta'], 'readwrite'), say = { yeni: 0, guncel: 0, ayni: 0 };
+    const bitti = new Promise((res, rej) => { t.oncomplete = res; t.onerror = t.onabort = () => rej(t.error || new Error('Yedek yazılamadı; mevcut kayıtlar değişmedi.')); });
+    try {
+      for (const s of S) { const st = t.objectStore(s); if (degistir) st.clear();
+        for (const x of y[s]) { const e = degistir ? null : var_[s].get(x.id);
+          if (e && !(String(x.updatedAt || '') > String(e.updatedAt || ''))) { say.ayni++; continue; } // birleştirmede cihazdaki daha yeni kayıt korunur
+          st.put(x); if (e) say.guncel++; else say.yeni++; } }
+      const mt = t.objectStore('meta');
+      if (degistir && y.ayar) mt.put({ key: 'settings', value: Object.assign({}, y.ayar, simdi.users ? { users: simdi.users } : {}, simdi.pinHash ? { pinHash: simdi.pinHash } : {}) });
+      const enb = Math.max(sira, y.codeSeq); if (enb) mt.put({ key: 'codeSeq', value: enb }); // çalışma kodu hiçbir durumda geriye gitmez
+    } catch (e) { try { t.abort(); } catch (x) { } await bitti.catch(() => { }); throw e; }
+    await bitti; return say;
   };
   window.DB = DB;
 })();
@@ -2207,6 +2233,14 @@ window.ICONS={"home": {"s": 1, "b": "<path d=\"M15 21v-8a1 1 0 0 0-1-1h-4a1 1 0 
     const first = m.querySelector('input,select,textarea,button'); if (first) setTimeout(() => first.focus(), 30);
     return m;
   }
+  // Yedek yükleme: vazgeç, birleştir, değiştir ayrı düğmelerdir (vazgeçmek hiçbir şeyi değiştirmez)
+  function yedekSor(baslik, ayrinti) {
+    return new Promise(res => {
+      const m = modal(`<h3>${esc(baslik)}</h3><p class="muted">${esc(ayrinti)}</p><div class="modal-actions" style="flex-wrap:wrap"><button class="btn ghost" data-close>Vazgeç</button><button class="btn primary" id="yBir">Mevcutlara ekle</button><button class="btn danger" id="yDeg">Silip değiştir</button></div>`);
+      m.addEventListener('click', e => { if (e.target.closest('[data-close]') || e.target === m) res(null); });
+      $('#yBir', m).onclick = () => { m.remove(); res('birlestir'); }; $('#yDeg', m).onclick = () => { m.remove(); res('degistir'); };
+    });
+  }
   function confirmBox(msg, okLabel = 'Onayla', danger) {
     return new Promise(res => {
       const m = modal(`<h3>${esc(msg)}</h3><div class="modal-actions"><button class="btn ghost" data-close>Vazgeç</button><button class="btn ${danger ? 'danger' : 'primary'}" id="cOk">${esc(okLabel)}</button></div>`);
@@ -2471,7 +2505,7 @@ window.ICONS={"home": {"s": 1, "b": "<path d=\"M15 21v-8a1 1 0 0 0-1-1h-4a1 1 0 
       return [d.raporNo, trDT(procDate(p)), S.TYPES[p.type].short, pname(pt), pt.protokol, age(pt.dogum, procDate(p)), pt.cinsiyet, d.endoskopist, (d.sut || []).join(' '), (d.endikasyonlar || []).join('; '), d.tani, d.incelemeSuresi, d.cekum, b.total ?? '', d.geriCekilme, d.patoDurum, d.adenom, p.status === 'onayli' ? 'Onaylı' : 'Taslak', F.completeness(p.type, d).pct];
     });
     const csv = '﻿' + [cols].concat(rows).map(r => r.map(x => `"${String(x ?? '').replace(/"/g, '""').replace(/\n/g, ' ')}"`).join(';')).join('\r\n');
-    download(new Blob([csv], { type: 'text/csv;charset=utf-8' }), `endoskopi-islemler-${new Date().toISOString().slice(0, 10)}.csv`);
+    download(new Blob([csv], { type: 'text/csv;charset=utf-8' }), `endoskopi-islemler-${localDay()}.csv`);
   }
   function download(blob, name) { const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name; document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 1500); }
   APP.download = download;
@@ -2853,10 +2887,13 @@ window.ICONS={"home": {"s": 1, "b": "<path d=\"M15 21v-8a1 1 0 0 0-1-1h-4a1 1 0 
     logo('#lf1', 'logo'); logo('#lf2', 'logo2');
     if ($('#lr1')) $('#lr1').onclick = async () => { s.logo = null; await saveSettings(); header(); router(); };
     if ($('#lr2')) $('#lr2').onclick = async () => { s.logo2 = null; await saveSettings(); header(); router(); };
-    $('#bk').onclick = async () => { const d = await DB.exportAll(); download(new Blob([JSON.stringify(d)], { type: 'application/json' }), `rteu-endoskopi-yedek-${new Date().toISOString().slice(0, 10)}.json`); await DB.meta('lastBackup', new Date().toISOString()); toast('Yedek indirildi.'); };
+    $('#bk').onclick = async () => { const d = await DB.exportAll(); download(new Blob([JSON.stringify(d)], { type: 'application/json' }), `rteu-endoskopi-yedek-${localDay()}.json`); await DB.meta('lastBackup', new Date().toISOString()); toast('Yedek indirildi.'); };
     $('#rs').onchange = async e => { const f = e.target.files[0]; if (!f) return;
-      try { const d = JSON.parse(await f.text()); const rep = await confirmBox(`Yedekte ${d.patients?.length || 0} hasta, ${d.procs?.length || 0} işlem var. Mevcut veriler SİLİNİP yedekle değiştirilsin mi? (Vazgeç: birleştirir)`, 'Değiştir', true);
-        await DB.importAll(d, rep); await loadAll(); imgCache.clear(); header(); toast('Yedek geri yüklendi.'); router(); } catch (err) { toast(err.message || 'Yedek okunamadı.', 'bad'); } };
+      try { const d = JSON.parse(await f.text()); e.target.value = ''; DB.yedekDenetle(d);
+        const s = await yedekSor('Yedek nasıl yüklensin?', `Yedekte ${d.patients?.length || 0} hasta, ${d.procs?.length || 0} işlem var. Ekleme, bu cihazdaki kayıtları korur. Değiştirme, bu cihazdaki tüm kayıtları siler; önce mevcut kayıtların yedeği indirilir.`);
+        if (!s) return;
+        if (s === 'degistir' && APP.patients.length) download(new Blob([JSON.stringify(await DB.exportAll())], { type: 'application/json' }), `rteu-endoskopi-degisim-oncesi-${localDay()}.json`);
+        const n = await DB.yedekYukle(d, s === 'degistir'); await loadAll(); imgCache.clear(); header(); toast(`Yedek yüklendi: ${n.yeni} yeni, ${n.guncel} güncellenen, ${n.ayni} zaten güncel kayıt.`); router(); } catch (err) { toast(err.message || 'Yedek okunamadı.', 'bad'); } };
     $('#allpdf').onclick = () => location.hash = '#/islemler';
     $('#pin').onclick = setPin;
     $$('[data-theme-set]').forEach(b => b.onclick = () => { APP.setTheme(b.dataset.themeSet); $$('[data-theme-set]').forEach(x => x.classList.toggle('on', x === b)); });
