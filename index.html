@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="tr" data-theme="auto">
 <head>
-  <meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-7K6GxWO7lFTAKVwr77ESS5MHUCzCqfh0/2KtD61HJ1k=' 'sha256-e4lw3WGK/1U53yJoU9KuNrzxiAQq1utLz8XDBavz9wI=' 'sha256-DMyV7hdpKu96+EwfYImS5aD/zHQqBYOtOIiMuYbiZLk=' 'sha256-M6/4CLj5EAqguglq9fj7fSaIkxPVrvvgG6sv4rzumWU=' 'sha256-KCG/9dz7WkGop/gdOXTyyHOWyhO2EfBPROJOXuXz53Y=' 'sha256-oOFhOXXx5jZCncTPM0lRlWjQVsLcEbEpKWLTyHXN7Jc=' 'sha256-Sj2b3vPjCdDmmMsRAxQmG6bKSTz2WvNAsQ8wfPL0Go0=' 'sha256-MsrvkvdwV60+JCz0OGuo5cKDkf5MgVakknmFaE5XSmc=' 'sha256-9QjulMjiKu2RZ3p+AAT5V0emlLtKp1LfLujE4MDqEWA=' 'sha256-RcGKgHO71AvQZcWk7X25cMtRJdjJuxsiLiqwX5SAdLw=' 'sha256-b6Tqmf/zXX+57llB9F+EKmjc7KHl4tJTXMAToEGU4gc=' 'sha256-CGkb6mZYE6DwCdXOj8MPC7zFW92dSMSvnS6r4TXDgUE='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; connect-src 'self'; media-src 'self' blob:; worker-src 'self'; frame-src blob:; object-src 'none'; base-uri 'none'; form-action 'none'; manifest-src 'self'">
+  <meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-7K6GxWO7lFTAKVwr77ESS5MHUCzCqfh0/2KtD61HJ1k=' 'sha256-e4lw3WGK/1U53yJoU9KuNrzxiAQq1utLz8XDBavz9wI=' 'sha256-DMyV7hdpKu96+EwfYImS5aD/zHQqBYOtOIiMuYbiZLk=' 'sha256-M6/4CLj5EAqguglq9fj7fSaIkxPVrvvgG6sv4rzumWU=' 'sha256-KCG/9dz7WkGop/gdOXTyyHOWyhO2EfBPROJOXuXz53Y=' 'sha256-oOFhOXXx5jZCncTPM0lRlWjQVsLcEbEpKWLTyHXN7Jc=' 'sha256-Sj2b3vPjCdDmmMsRAxQmG6bKSTz2WvNAsQ8wfPL0Go0=' 'sha256-MsrvkvdwV60+JCz0OGuo5cKDkf5MgVakknmFaE5XSmc=' 'sha256-CUIjkD1yq9SgS16HwbVodSAhrER9K+j7/0IW+neZXy4=' 'sha256-RcGKgHO71AvQZcWk7X25cMtRJdjJuxsiLiqwX5SAdLw=' 'sha256-fuD7kS0/i4sktdMoKapCiP6guu+8Vyx7ZP05AjFqDgo=' 'sha256-oSv20BLP4TI6juxl9aFUODkXkAUBNuuQ2dDuuV2bg5M='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; connect-src 'self'; media-src 'self' blob:; worker-src 'self'; frame-src blob:; object-src 'none'; base-uri 'none'; form-action 'none'; manifest-src 'self'">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <title>Endoskopi Kayıt Sistemi · RTEÜ Tıp Fakültesi</title>
   <meta name="description" content="RTEÜ Tıp Fakültesi Gastroenteroloji Bilim Dalı — Sağlık Bakanlığı kılavuzuna uygun yapılandırılmış endoskopi ve GİS fonksiyon testleri kayıt sistemi. Çevrimdışı çalışır.">
@@ -1515,21 +1515,28 @@ window.ICONS={"home": {"s": 1, "b": "<path d=\"M15 21v-8a1 1 0 0 0-1-1h-4a1 1 0 
     const m = Object.fromEntries((Array.isArray(d.meta) ? d.meta : []).filter(x => x && typeof x.key === 'string').map(x => [x.key, x.value]));
     out.ayar = m.settings && typeof m.settings === 'object' ? Object.assign({}, m.settings) : null;
     if (out.ayar) { delete out.ayar.users; delete out.ayar.pinHash; for (const k of ['logo', 'logo2']) if (out.ayar[k] && !/^data:image\/(png|jpe?g|webp|gif|bmp);base64,[A-Za-z0-9+/=\s]+$/i.test(out.ayar[k])) delete out.ayar[k]; }
-    out.codeSeq = Number(m.codeSeq) || 0; return out;
+    out.codeSeq = Number(m.codeSeq) || 0;
+    out.seq = {}; for (const k of Object.keys(m)) if (/^seq-[a-z]+-\d{4}$/.test(k) && Number.isFinite(+m[k])) out.seq[k] = +m[k];
+    out.procs.forEach((p, i) => { if (!Object.prototype.hasOwnProperty.call(window.SCHEMA.TYPES, p.type) || !p.data || typeof p.data !== 'object') throw new Error('Yedek dosyası bozuk: ' + (i + 1) + '. işlemin türü ya da içeriği geçersiz. Hiçbir kayıt değiştirilmedi.');
+      const n = /-(\d{4})-(\d+)$/.exec(String(p.data.raporNo || '')); if (n) { const k = 'seq-' + p.type + '-' + n[1]; out.seq[k] = Math.max(out.seq[k] || 0, +n[2]); } });
+    return out;
   };
+  const duz = v => JSON.stringify(v, (k, x) => x && typeof x === 'object' && !Array.isArray(x) ? Object.fromEntries(Object.entries(x).sort((a, b) => a[0] < b[0] ? -1 : 1)) : x);
   DB.yedekYukle = async (d, degistir) => {
     const S = ['patients', 'procs', 'images'], y = DB.yedekDenetle(d), var_ = {};
     const simdi = (await DB.meta('settings')) || {}, sira = (await DB.meta('codeSeq')) || 0;
+    const eskiSeq = Object.fromEntries((await DB.all('meta')).filter(m => /^seq-/.test(m.key)).map(m => [m.key, m.value]));
     if (!degistir) for (const s of S) var_[s] = new Map((await DB.all(s)).map(x => [x.id, x]));
-    const db = await open(), t = db.transaction([...S, 'meta'], 'readwrite'), say = { yeni: 0, guncel: 0, ayni: 0 };
+    const db = await open(), t = db.transaction([...S, 'meta'], 'readwrite'), say = { yeni: 0, guncel: 0, ayni: 0, farkli: 0 };
     const bitti = new Promise((res, rej) => { t.oncomplete = res; t.onerror = t.onabort = () => rej(t.error || new Error('Yedek yazılamadı; mevcut kayıtlar değişmedi.')); });
     try {
       for (const s of S) { const st = t.objectStore(s); if (degistir) st.clear();
         for (const x of y[s]) { const e = degistir ? null : var_[s].get(x.id);
-          if (e && !(String(x.updatedAt || '') > String(e.updatedAt || ''))) { say.ayni++; continue; } // birleştirmede cihazdaki daha yeni kayıt korunur
+          if (e && !(String(x.updatedAt || '') > String(e.updatedAt || ''))) { if (duz(x) === duz(e)) say.ayni++; else if (x.updatedAt && e.updatedAt) say.eski = (say.eski || 0) + 1; else say.farkli++; continue; } // cihazdaki kayıt korunur; hangisinin yeni olduğu bilinmiyorsa kullanıcıya bildirilir
           st.put(x); if (e) say.guncel++; else say.yeni++; } }
       const mt = t.objectStore('meta');
       if (degistir && y.ayar) mt.put({ key: 'settings', value: Object.assign({}, y.ayar, simdi.users ? { users: simdi.users } : {}, simdi.pinHash ? { pinHash: simdi.pinHash } : {}) });
+      for (const [k, v] of Object.entries(y.seq)) mt.put({ key: k, value: Math.max(v, Number(eskiSeq[k]) || 0) }); // rapor numarası yinelenmez
       const enb = Math.max(sira, y.codeSeq); if (enb) mt.put({ key: 'codeSeq', value: enb }); // çalışma kodu hiçbir durumda geriye gitmez
     } catch (e) { try { t.abort(); } catch (x) { } await bitti.catch(() => { }); throw e; }
     await bitti; return say;
@@ -2117,7 +2124,7 @@ window.ICONS={"home": {"s": 1, "b": "<path d=\"M15 21v-8a1 1 0 0 0-1-1h-4a1 1 0 
     bulk: list => busy(async () => {
       const doc = newDoc(); let first = true;
       for (const p of list) { await drawReport(doc, p, first); first = false; }
-      await save(doc, `endoskopi-raporlari-${new Date().toISOString().slice(0, 10)}`);
+      await save(doc, `endoskopi-raporlari-${new Date(Date.now() - new Date().getTimezoneOffset() * 6e4).toISOString().slice(0, 10)}`);
     }),
     patientFile: (pt, list) => busy(async () => {
       const U = window.APP.util, doc = newDoc();
@@ -2140,7 +2147,7 @@ window.ICONS={"home": {"s": 1, "b": "<path d=\"M15 21v-8a1 1 0 0 0-1-1h-4a1 1 0 
         body: list.map(p => { const pt = U.patient(p.patientId) || {}; return [U.trDT(U.procDate(p)), p.data.raporNo || '', S.TYPES[p.type].short, U.pname(pt), pt.protokol || '', `${U.age(pt.dogum, U.procDate(p)) ?? ''} ${(pt.cinsiyet || '').charAt(0)}`, p.data.endoskopist || '', (p.data.sut || []).join(', '), p.data.tani || '', p.data.patoDurum || '', p.status === 'onayli' ? 'Onaylı' : 'Taslak']; }),
         styles: { font: 'OS', fontSize: 7.6, cellPadding: 1.4, lineColor: LINE, lineWidth: 0.2, textColor: INK }, columnStyles: { 0: { cellWidth: 24 }, 8: { cellWidth: 60 } } });
       numberRange(doc, 1, doc.internal.getNumberOfPages());
-      await save(doc, `islem-listesi-${new Date().toISOString().slice(0, 10)}`);
+      await save(doc, `islem-listesi-${new Date(Date.now() - new Date().getTimezoneOffset() * 6e4).toISOString().slice(0, 10)}`);
     }),
     quality: (q, f) => busy(async () => {
       const U = window.APP.util, doc = newDoc();
@@ -2504,7 +2511,7 @@ window.ICONS={"home": {"s": 1, "b": "<path d=\"M15 21v-8a1 1 0 0 0-1-1h-4a1 1 0 
       const pt = patient(p.patientId) || {}, d = p.data, b = F.CALC.bbps(d);
       return [d.raporNo, trDT(procDate(p)), S.TYPES[p.type].short, pname(pt), pt.protokol, age(pt.dogum, procDate(p)), pt.cinsiyet, d.endoskopist, (d.sut || []).join(' '), (d.endikasyonlar || []).join('; '), d.tani, d.incelemeSuresi, d.cekum, b.total ?? '', d.geriCekilme, d.patoDurum, d.adenom, p.status === 'onayli' ? 'Onaylı' : 'Taslak', F.completeness(p.type, d).pct];
     });
-    const csv = '﻿' + [cols].concat(rows).map(r => r.map(x => `"${String(x ?? '').replace(/"/g, '""').replace(/\n/g, ' ')}"`).join(';')).join('\r\n');
+    const csv = '﻿' + [cols].concat(rows).map(r => r.map(x => `"${String(x ?? '').replace(/^(?=[=+\-@\t\r])(?![+-]?[\d.,]+$)/, "'").replace(/"/g, '""').replace(/\n/g, ' ')}"`).join(';')).join('\r\n');
     download(new Blob([csv], { type: 'text/csv;charset=utf-8' }), `endoskopi-islemler-${localDay()}.csv`);
   }
   function download(blob, name) { const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name; document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 1500); }
@@ -2893,7 +2900,7 @@ window.ICONS={"home": {"s": 1, "b": "<path d=\"M15 21v-8a1 1 0 0 0-1-1h-4a1 1 0 
         const s = await yedekSor('Yedek nasıl yüklensin?', `Yedekte ${d.patients?.length || 0} hasta, ${d.procs?.length || 0} işlem var. Ekleme, bu cihazdaki kayıtları korur. Değiştirme, bu cihazdaki tüm kayıtları siler; önce mevcut kayıtların yedeği indirilir.`);
         if (!s) return;
         if (s === 'degistir' && APP.patients.length) download(new Blob([JSON.stringify(await DB.exportAll())], { type: 'application/json' }), `rteu-endoskopi-degisim-oncesi-${localDay()}.json`);
-        const n = await DB.yedekYukle(d, s === 'degistir'); await loadAll(); imgCache.clear(); header(); toast(`Yedek yüklendi: ${n.yeni} yeni, ${n.guncel} güncellenen, ${n.ayni} zaten güncel kayıt.`); router(); } catch (err) { toast(err.message || 'Yedek okunamadı.', 'bad'); } };
+        const n = await DB.yedekYukle(d, s === 'degistir'); await loadAll(); imgCache.clear(); header(); toast(`Yedek yüklendi: ${n.yeni} yeni, ${n.guncel} güncellenen, ${n.ayni} aynı kayıt.${n.eski ? ` ${n.eski} kaydın cihazdaki hâli daha yeni olduğu için korundu.` : ''}${n.farkli ? ` DİKKAT: ${n.farkli} kayıt yedekte farklı, hangisinin yeni olduğu bilinmiyor; cihazdaki korundu, elle karşılaştırın.` : ''}`, n.farkli ? 'warn' : 'ok'); router(); } catch (err) { toast(err.message || 'Yedek okunamadı.', 'bad'); } };
     $('#allpdf').onclick = () => location.hash = '#/islemler';
     $('#pin').onclick = setPin;
     $$('[data-theme-set]').forEach(b => b.onclick = () => { APP.setTheme(b.dataset.themeSet); $$('[data-theme-set]').forEach(x => x.classList.toggle('on', x === b)); });
